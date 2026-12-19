@@ -10,7 +10,7 @@ import zipfile
 
 BASE=Path(__file__).resolve().parents[1]
 DIST=BASE/"dist"
-VERSION="v1.1.0"
+VERSION="v1.1.1"
 SOURCES="""
 app/catalogue.py
 app/config.py
@@ -59,6 +59,9 @@ installer/Release.bat.in
 Build-Windows.bat
 Install-Linux.sh
 .gitattributes
+installer/Runtime.cmd
+app/browsers.py
+tests/test_browsers.py
 """.split()
 
 

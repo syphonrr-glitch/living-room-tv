@@ -2,6 +2,7 @@
 import json
 import config
 from room_dialog import Picker
+from browsers import BrowserChoice, ALIASES
 from commands import NAVIGATION,valid_action
 from remote import Remote,CECReader
 import os
@@ -40,7 +41,7 @@ from gi.repository import Gdk, GLib, Gst, Gtk, WebKit2, Wnck
 from media_player import Media, HDMI
 from controls import DesktopInput, DualSense
 from keyboard import OnScreenKeyboard
-from playback import PlexHTPC, SITES, Streaming, history, resume_url
+from playback import SITES, Streaming, FirefoxWindow, history, resume_url, youtube_tv
 
 BASE = Path(__file__).resolve().parent
 def devices():
@@ -78,6 +79,7 @@ class LivingRoom:
         self.win.add(self.stack)
         self.media = Media(self)
         self.indexer = None
+        self.browsers=BrowserChoice(self.js,self.launch_site)
         self.picker=Picker(self.js,devices)
         self.remote=Remote(lambda k: GLib.idle_add(self.remote_key,k))
         self.cec=None
@@ -140,6 +142,7 @@ class LivingRoom:
             self.ready = True
             self.last_state = None
             self.update()
+            self.browsers.start()
             if self.monitor is not None:
                 self.media.restore_once()
 
@@ -183,6 +186,9 @@ class LivingRoom:
         return False
 
     def room(self,action):
+        if self.browsers.handle(action):
+            self.update()
+            return
         try:
             what=action.split(":")
             kind=what[1]
@@ -231,21 +237,28 @@ class LivingRoom:
         if action == "capture":
             self.open_capture()
             return
-        url = SITES.get(action)
+        service=ALIASES.get(action,action)
         if action.startswith("recent-") and action[7:].isdigit():
-            index = int(action[7:])
-            if index < len(self.recent):
-                url = resume_url(self.recent[index])
-        if url:
-            try:
-                self.stream = PlexHTPC() if action == "plex" and config.read().get("plex_htpc") else Streaming(url, self.rect)
-            except OSError:
-                self.notice("Could not open the app.")
-                return
-            self.stream_action = action
-            self.positioned.clear()
-            self.pointer_mode = False
-            self.notice("Opening app…   L3 or Alt+K opens the keyboard. PS returns home.")
+            index=int(action[7:])
+            if index>=len(self.recent):return
+            service="youtube" if youtube_tv(resume_url(self.recent[index])) else "netflix"
+        self.browsers.open(action,service)
+
+    def launch_site(self,action,browser,exe):
+        if self.stream or self.pipeline or self.media.process:return
+        if action.startswith("recent-"):
+            index=int(action[7:])
+            if index>=len(self.recent):return
+            url=resume_url(self.recent[index])
+        else:url=SITES[action]
+        if browser=="firefox":
+            self.stream=FirefoxWindow(exe,action,url)
+        else:
+            self.stream=Streaming(url,self.rect,browser,exe)
+        self.stream_action=action
+        self.positioned.clear()
+        self.pointer_mode=False
+        self.notice("Opening app…   L3 or Alt+K opens the keyboard. PS returns home.")
 
     def pipeline_watch(self, pipeline, audio=False):
         bus = pipeline.get_bus()

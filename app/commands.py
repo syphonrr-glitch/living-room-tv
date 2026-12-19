@@ -3,11 +3,15 @@ import re
 
 from config import THEMES, ACCENTS
 from playback import SITES
+from browsers import BROWSERS,OPTIONS
 
 NAVIGATION={"Up":"up","Down":"down","Right":"right","Left":"left",
             "Return":"select","KP_Enter":"select","Escape":"back"}
 
 ACTIONS=frozenset({
+    *("room:browser:"+key for key in OPTIONS),
+    *("room:use-browser:"+key for key in (*BROWSERS,"ask")),
+    "room:cancel-browser",
     *SITES,"media","capture","ym:auto","ym:exit",
     "room:toggle:clock","room:toggle:compact","room:toggle:shelf",
     "room:image","room:library","room:index","room:card",

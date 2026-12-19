@@ -7,8 +7,8 @@ using System.Reflection;
 using System.Text;
 
 [assembly: AssemblyTitle("Living Room Setup")]
-[assembly: AssemblyVersion("1.1.0.0")]
-[assembly: AssemblyFileVersion("1.1.0.0")]
+[assembly: AssemblyVersion("1.1.1.0")]
+[assembly: AssemblyFileVersion("1.1.1.0")]
 [assembly: AssemblyProduct("Living Room TV")]
 [assembly: AssemblyCompany("Living Room TV contributors")]
 [assembly: AssemblyDescription("Per-user setup for the open-source Living Room TV media launcher")]
@@ -52,6 +52,11 @@ class Setup {
                 string launcher = FindPython("py.exe");
                 string probe = "-I -c \"import sys,venv;sys.exit(0 if (3,10)<=sys.version_info[:2]<=(3,14) and sys.maxsize>2**32 else 1)\"";
                 foreach (string v in new [] {"3.12","3.14","3.13","3.11","3.10"}) {
+                    string local=Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),"Programs","Python","Python"+v.Replace(".",""));
+                    string installed=Path.Combine(local,"python.exe");
+                    if (File.Exists(installed) && Run(installed,probe,true)==0) { exe=installed; break; }
+                    installed=Path.Combine(local+"-64","python.exe");
+                    if (File.Exists(installed) && Run(installed,probe,true)==0) { exe=installed; break; }
                     string python = FindPython("python"+v+".exe");
                     if (python!=null && Run(python,probe,true)==0) { exe=python; break; }
                     if (launcher!=null && Run(launcher,"-"+v+" "+probe,true)==0) {

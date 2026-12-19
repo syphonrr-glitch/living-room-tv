@@ -3,7 +3,8 @@ setlocal EnableExtensions DisableDelayedExpansion
 title Living Room TV - @VERSION@
 echo Living Room TV @VERSION@ - Windows 11
 echo This will verify the release sources and build LivingRoom-Setup.exe.
-echo You can inspect the sources before you run the installer.
+echo Setup will install missing Python and dependencies for this user.
+echo Keep security protections on. If a threat is reported, stop setup.
 set "source=https://github.com/syphonrr-glitch/living-room-tv/releases/download/@VERSION@/LivingRoom-Windows.zip"
 set "expected=@SHA256@"
 set "out=%LOCALAPPDATA%\LivingRoomBuilds\@VERSION@-%RANDOM%-%RANDOM%"
@@ -23,20 +24,36 @@ if exist "%~dp0LivingRoom-Windows.zip" (
 echo Source checksum verified.
 "%sys%\tar.exe" -xf "%zip%" -C "%out%" || goto failed
 if not exist "%out%\LivingRoom\Build-Windows.bat" goto failed
-call "%out%\LivingRoom\Build-Windows.bat" --build-only
-if errorlevel 1 goto failed
+if not exist "%SystemRoot%\Microsoft.NET\Framework64\v4.0.30319\csc.exe" goto source_install
+set "ROOM_PYTHON="
+call "%out%\LivingRoom\installer\Runtime.cmd"
+if not defined ROOM_PYTHON goto failed
+"%ROOM_PYTHON%" -I "%out%\LivingRoom\installer\build.py" --exe-only
+if not "%errorlevel%"=="0" goto failed
 set "setup=%out%\LivingRoom\dist\LivingRoom-Setup.exe"
 if not exist "%setup%" goto failed
 echo Installer built in "%setup%"
 if /i "%~1"=="--build-only" exit /b 0
-echo Local builds are unsigned. Stop if your security software reports a threat.
-"%sys%\choice.exe" /c YN /m "Start the installer now"
-if errorlevel 2 goto finished
-if not errorlevel 1 goto finished
-"%setup%" --quiet
-if errorlevel 1 goto failed
+echo Installing Living Room TV...
+if /i "%~1"=="--no-shortcuts" (
+    "%setup%" --quiet --python "%ROOM_PYTHON%" --no-shortcuts
+) else (
+    "%setup%" --quiet --python "%ROOM_PYTHON%"
+)
+if not "%errorlevel%"=="0" goto failed
+goto finished
+
+:source_install
+if /i "%~1"=="--build-only" goto failed
+echo The optional .NET compiler is unavailable. Installing from verified Python source.
+if /i "%~1"=="--no-shortcuts" (
+    call "%out%\LivingRoom\Install-Windows.cmd" --no-shortcuts
+) else (
+    call "%out%\LivingRoom\Install-Windows.cmd" --install
+)
+if not "%errorlevel%"=="0" goto failed
 :finished
-pause
+echo Setup complete. Open Living Room from Start.
 exit /b 0
 :mismatch
 echo Checksum mismatch. No files were extracted. Obtain the matching ZIP from Releases.

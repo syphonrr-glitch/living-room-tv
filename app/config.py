@@ -28,7 +28,8 @@ def root():
 def ui():
     opts=read()
     bg=DATA/"wallpaper.jpg"
-    return dict(theme=opts.get("theme","grove"),accent=opts.get("accent","lime"),
+    from browsers import labels
+    return dict(browsers=labels(),theme=opts.get("theme","grove"),accent=opts.get("accent","lime"),
                 name=opts.get("name","Living Room"),image=bg.as_uri()+"?v="+str(bg.stat().st_mtime_ns) if bg.is_file() else "",
                 library=str(root()),shelf=opts.get("shelf",True),clock=opts.get("clock",True),
                 capture=opts.get("capture","Auto"),compact=opts.get("compact",False))
@@ -37,6 +38,10 @@ def ui():
 def update(key,value):
     if key=="name":
         value=" ".join(value.split())[:30] or "Living Room"
+    elif key=="browsers":
+        from browsers import OPTIONS,BROWSERS
+        if not isinstance(value,dict) or any(k not in OPTIONS or v not in BROWSERS for k,v in value.items()):
+            raise ValueError(key)
     elif key=="library":
         value=str(Path(value).resolve(strict=True))
         if not Path(value).is_dir():raise ValueError("Not a folder")

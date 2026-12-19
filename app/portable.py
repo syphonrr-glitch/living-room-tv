@@ -4,7 +4,7 @@ import os
 import sys
 import threading
 import time
-import webbrowser
+from browsers import BrowserChoice,open_window
 
 os.environ.setdefault("PYGAME_HIDE_SUPPORT_PROMPT","1")
 from PySide6.QtCore import Qt,QFile,QEvent,QObject,Signal,Slot,QTimer,QUrl
@@ -70,6 +70,7 @@ class Window(QMainWindow):
         self.ready=False
         self.old=None
         self.cec=self.indexer=None
+        self.browsers=BrowserChoice(self.js,self.launch_site)
         self.picker=Picker(self.js,lambda:[d.description() for d in QMediaDevices.videoInputs()])
         self.remote=Remote(self.bridge.key.emit)
         self.pad=None
@@ -106,6 +107,7 @@ class Window(QMainWindow):
         self.ready=ok
         self.old=None
         self.refresh()
+        if ok:self.browsers.start()
 
     def js(self,script):
         if self.ready:self.web.page().runJavaScript(script)
@@ -124,18 +126,22 @@ class Window(QMainWindow):
             self.bridge.found.emit(version,files,rows)
         threading.Thread(target=work,daemon=True).start()
 
+    def launch_site(self,action,browser,exe):
+        open_window(browser,exe,action)
+
     def action(self,s):
         if not valid_action(s):return
         if self.video.process or self.video.camera:return
         if s=="media" or s.startswith("ym:"):self.video.action(s)
         elif s=="capture":self.video.open_camera()
-        elif s in SITES:webbrowser.open(SITES[s])
+        elif s in SITES:self.browsers.open(s)
         elif s.startswith("room:"):
             try:self.room(s)
             except (OSError,ValueError):self.js("Room.note('Could not complete that action. Check your device or folder.')")
             self.refresh()
 
     def room(self,s):
+        if self.browsers.handle(s):return
         kind,*args=s.split(":")[1:]
         if kind in ("theme","accent"):config.update(kind,args[0])
         elif kind=="toggle" and args[0] in ("shelf","clock","compact"):

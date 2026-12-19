@@ -5,8 +5,6 @@ if not exist "%~dp0Install-Windows.cmd" (
     if "%~1"=="" pause
     exit /b 1
 )
-call "%~dp0Install-Windows.cmd" --check
-if errorlevel 1 goto failed
 call "%~dp0Install-Windows.cmd" --build
 if errorlevel 1 goto failed
 echo Built "%~dp0dist\LivingRoom-Setup.exe"

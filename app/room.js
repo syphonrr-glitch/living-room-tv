@@ -2,13 +2,52 @@ window.Room=(()=>{
  const drawer=get('drawer');
  let prefs={};
  const modal=get('room-modal'),list=get('choice-list'),value=get('sheet-value');
- let typing=null,previous=null,fromMedia=false;
+ let typing=null,previous=null,fromMedia=false,browserMode=null;
+ function browser([service,options,mode,globalChoice]){
+   typing=null;
+   const welcome=mode==='welcome',launch=mode==='launch';
+   const title=welcome?'Choose your browser':globalChoice?'Default browser':service+' browser';
+   const help=globalChoice?'Change this later in Customise → App browsers.':'Choose a browser to remember for '+service+'.';
+   begin(title,'files',help);
+   browserMode=mode;
+   drawer.classList.toggle('browser-launch',mode!=='settings');
+   get('dismiss').hidden=welcome && options.some(row=>row[2]);
+   get('dismiss').textContent=welcome?'Continue offline':'Cancel';
+   value.textContent=globalChoice?'Streaming apps will open in a new window using this browser.':
+      launch?'Open '+service+' in a new window':'Change which browser opens '+service;
+   for(const [id,name,available,selected] of options){
+     const button=choice('',()=>send('room:use-browser:'+id));
+     button.dataset.engine=id;
+     button.disabled=!available;
+     const label=document.createElement('strong'),state=document.createElement('span');
+     label.textContent=name;
+     state.textContent=!available?'Not installed':selected?'Selected':launch?'Open':'Choose';
+     button.append(label,state);
+     if(selected && available)button.className='current-browser';
+   }
+   if(!globalChoice && !launch)choice('Use default browser',()=>send('room:use-browser:ask'));
+   if(!options.some(row=>row[2]))get('sheet-hint').textContent='Install one of these browsers, then try again.';
+   list.scrollTop=0;
+   (list.querySelector('.current-browser')||list.querySelector('button:enabled')||get('dismiss')).focus();
+ }
+ function browserDone(){
+   const launched=browserMode!=='settings';
+   drawer.classList.remove('browser-launch');
+   get('dismiss').hidden=false;get('dismiss').textContent='Cancel';
+   browserMode=null;modal.hidden=true;
+   if(launched)drawer.hidden=true;
+   previous?.focus();
+ }
  function close(){
+   if(browserMode==='welcome' && get('dismiss').hidden)return;
+   if(browserMode){send('room:cancel-browser');browserDone();}
    modal.hidden=true;typing=null;drawer.hidden=true;
    if(fromMedia){fromMedia=false;previous?.focus();}
    else get('custom').focus();
  }
  function dismiss(){
+   if(browserMode==='welcome' && get('dismiss').hidden)return;
+   if(browserMode){send('room:cancel-browser');browserDone();return;}
    if(fromMedia)return close();
    typing=null;modal.hidden=true;previous?.focus();
  }
@@ -96,7 +135,7 @@ window.Room=(()=>{
    const sign=['down','right'].includes(key)?1:-1;
    let next;
    if(!typing){
-     const options=[get('dismiss'),...list.children];
+     const options=[get('dismiss'),...list.querySelectorAll('button:enabled')].filter(b=>!b.hidden);
      next=options[options.indexOf(now)+sign];
    }else if(now===get('dismiss'))next=list.querySelector('button');
    else if(list.contains(now)){
@@ -141,6 +180,9 @@ window.Room=(()=>{
    get('pair').textContent=prefs.remote||'';
    get('cec-status').textContent=prefs.cec?'On':'Off';
    get('card-value').textContent=prefs.capture;
+   for(const row of drawer.querySelectorAll('[data-browser]')){
+     row.lastElementChild.textContent=prefs.browsers?.[row.dataset.browser]||'Use default';
+   }
    const image=get('wallpaper');
    image.hidden=prefs.theme!=='custom'||!prefs.image;
    if(prefs.image)image.src=prefs.image;
@@ -176,5 +218,5 @@ window.Room=(()=>{
    d.scrollIntoView({block:'nearest'});
  }
  function note(msg){if(!modal.hidden){get('sheet-hint').textContent=msg;return;}const d=get('room-note');d.textContent=msg;d.scrollIntoView({block:'nearest'});}
- return {control,render,open,close,note,diagnose,picker,saved,keyboard};
+ return {control,render,open,close,note,diagnose,picker,saved,keyboard,browser,browserDone};
 })();

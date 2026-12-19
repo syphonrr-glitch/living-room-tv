@@ -10,42 +10,21 @@ if not exist "%entry%" (
     if "%~1"=="" pause
     exit /b 2
 )
-rem Do not search the downloaded folder for a Python executable.
-pushd "%SystemRoot%\System32" || exit /b 1
-set "runtime="
-set "version="
-set "probe=import sys,venv;sys.exit(0 if (3,10) <= sys.version_info[:2] <= (3,14) and sys.maxsize > 2**32 else 1)"
-for %%V in (3.12 3.14 3.13 3.11 3.10) do (
-    if not defined runtime (
-        python%%V.exe -I -c "%probe%" >nul 2>&1 && set "runtime=python%%V.exe"
-    )
-    if not defined runtime (
-        py.exe -%%V -I -c "%probe%" >nul 2>&1 && (
-            set "runtime=py.exe"
-            set "version=-%%V"
-        )
-    )
-)
-if not defined runtime (
-    python.exe -I -c "%probe%" >nul 2>&1 && set "runtime=python.exe"
-)
-if not defined runtime (
-    popd
-    echo Install 64-bit Python 3.12, then reopen setup.
-    echo   winget install -e --id Python.Python.3.12
-    if "%~1"=="" pause
-    exit /b 3
-)
-for %%P in (%runtime%) do set "chosen=%%~$PATH:P"
-popd
-if not defined chosen exit /b 3
-echo Using "%chosen%" %version%
+set "ROOM_PYTHON="
+call "%~dp0installer\Runtime.cmd" "%~1"
+if not defined ROOM_PYTHON goto failed
+echo Using "%ROOM_PYTHON%"
 if /i "%~1"=="--build" (
-    "%chosen%" %version% -I "%~dp0installer\build.py" --exe-only
+    "%ROOM_PYTHON%" -I "%~dp0installer\build.py" --exe-only
+) else if /i "%~1"=="--install" (
+    "%ROOM_PYTHON%" -I "%entry%"
 ) else (
-    "%chosen%" %version% -I "%entry%" %*
+    "%ROOM_PYTHON%" -I "%entry%" %*
 )
-set "result=%errorlevel%"
-if not "%result%"=="0" echo Setup stopped. Check the error above and Windows Security.
+if not "%errorlevel%"=="0" goto failed
 if "%~1"=="" pause
-exit /b %result%
+exit /b 0
+:failed
+echo Setup stopped. Check the error above and Windows Security.
+if "%~1"=="" pause
+exit /b 1

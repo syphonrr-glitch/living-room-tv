@@ -21,6 +21,9 @@ for n in (1,2):
                     "-f","lavfi","-i","anullsrc","-t","35","-c:v","libx264","-preset","ultrafast",
                     "-c:a","aac","-shortest",p],check=True)
     (cache/(identity(p)+".json")).write_text('{"intro":[0,10],"credits":26}')
+from unittest.mock import patch,Mock
+available=patch("browsers.executable",side_effect=lambda value:"installed" if value in ("edge","chrome") else None)
+available.start()
 app=QApplication([])
 w=Window()
 w.show()
@@ -39,6 +42,43 @@ def js(script):
 wait(lambda:w.ready)
 wait(lambda:js("!!window.roomBridge"))
 assert js("document.querySelector('h1').textContent")=="Capture Card"
+launch=Mock()
+w.browsers.launch=launch
+with patch("browsers.executable",side_effect=lambda value:"installed" if value in ("edge","chrome") else None):
+    wait(lambda:js("get('sheet-title').textContent")=="Choose your browser")
+    js("control('back')")
+    assert js("!get('room-modal').hidden")
+    assert js("document.querySelectorAll('[data-engine]:disabled').length")==2
+    assert js("document.activeElement.dataset.engine")=="edge"
+    js("control('down');control('select')")
+    wait(lambda:js("get('drawer').hidden"))
+    assert config.read()["browsers"]=={"default":"chrome"} and not launch.called
+    loads=[]
+    w.web.loadFinished.connect(loads.append)
+    w.web.reload()
+    wait(lambda:loads)
+    wait(lambda:js("!!window.roomBridge"))
+    wait(lambda:js("get('folder').textContent.length>0 && get('drawer').hidden"))
+    js("get('service-youtube').click()")
+    wait(lambda:launch.called)
+    launch.assert_called_once_with("youtube","chrome","installed")
+    wait(lambda:js("get('drawer').hidden"))
+    js("get('service-yt-history').click()")
+    wait(lambda:launch.call_count==2)
+    launch.assert_called_with("yt-history","chrome","installed")
+    js("get('service-netflix').click()")
+    wait(lambda:launch.call_count==3)
+    launch.assert_called_with("netflix","chrome","installed")
+    assert js("get('drawer').hidden")
+    js("get('custom').click();document.querySelector('[data-browser=youtube]').click()")
+    wait(lambda:js("document.activeElement.dataset.engine")=="chrome")
+    js("control('up');control('select')")
+    wait(lambda:config.ui()["browsers"]["youtube"]=="Microsoft Edge")
+    assert launch.call_count==3
+    js("Room.close();get('service-yt-feed').click()")
+    wait(lambda:launch.call_count==4)
+    launch.assert_called_with("yt-feed","edge","installed")
+    js("control('home')")
 js("control('up');control('select')")
 assert js("!get('drawer').hidden")
 js(" document.querySelector('[data-accent=ice]').click()")
@@ -96,4 +136,5 @@ wait(lambda:v.current and v.items[v.current]["ep"]==2 and v.loaded)
 w.control("home")
 assert not v.process
 w.close()
-print("PASS Qt launcher, room, catalogue, playback, prompts, navigation and volume")
+available.stop()
+print("PASS Qt first launch, browser selection, room, catalogue, playback, prompts, navigation and volume")

@@ -1,4 +1,4 @@
-"""Launch the TV's own Chrome profile and bookmark supported playing titles."""
+"""Launch isolated browser windows on the native TV host."""
 import json
 import math
 import os
@@ -89,9 +89,10 @@ class Streaming:
     window_class = "livingroomstream"
     native = False
 
-    def __init__(self, url, rect):
+    def __init__(self, url, rect, browser, exe):
         DATA.mkdir(mode=0o700, parents=True, exist_ok=True)
-        PROFILE.mkdir(mode=0o700, exist_ok=True)
+        profile=DATA/browser
+        profile.mkdir(mode=0o700, exist_ok=True)
         chrome_in, self.write = os.pipe()
         self.read, chrome_out = os.pipe()
         self.pending = b""
@@ -106,7 +107,7 @@ class Streaming:
                     "(KHTML, like Gecko) SamsungBrowser/8.0 Chrome/120.0.6099.5 TV Safari/537.36"] if self.youtube else []
         self.process = subprocess.Popen(
             [sys.executable, __file__, str(chrome_in), str(chrome_out),
-             (shutil.which("google-chrome") or shutil.which("chromium") or shutil.which("chromium-browser") or "google-chrome"), "--user-data-dir=" + str(PROFILE), "--remote-debugging-pipe",
+             exe, "--user-data-dir=" + str(profile), "--remote-debugging-pipe",
              "--ozone-platform=x11", "--class=LivingRoomStream", "--no-first-run",
              "--no-default-browser-check", "--disable-background-mode", "--disable-session-crashed-bubble",
              "--window-position=%d,%d" % (rect.x + 32, rect.y + 32),
@@ -205,6 +206,30 @@ class Streaming:
             os.close(self.read)
 
     def close(self):
+        self.stop.set()
+
+
+class FirefoxWindow:
+    """Give the TV its own Firefox profile and only close that process."""
+    window_class="livingroomfirefox"
+    native=False
+    tv_navigation=False
+
+    def __init__(self,exe,action,url):
+        from browsers import DESKTOP
+        self.stop=threading.Event()
+        self.youtube=youtube_tv(url)
+        if self.youtube and action.startswith("recent-"):
+            url="https://www.youtube.com/watch?"+urlsplit(url.fragment).query
+        profile=DATA/"firefox"
+        profile.mkdir(parents=True,exist_ok=True,mode=0o700)
+        self.process=subprocess.Popen([exe,"-no-remote","-profile",str(profile),
+            "--class",self.window_class,"-new-window",DESKTOP.get(action,url)],
+            env=dict(os.environ,MOZ_ENABLE_WAYLAND="0"),stdin=subprocess.DEVNULL)
+
+    def close(self):
+        if not self.stop.is_set() and self.process.poll() is None:
+            self.process.terminate()
         self.stop.set()
 
 
