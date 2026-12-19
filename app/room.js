@@ -74,8 +74,11 @@ window.Room=(()=>{
    choice('Save',()=>typing.submit(typing.text),tools).className='save';
    list.children[y].children[x].focus();
  }
- document.addEventListener('keydown',e=>{
-   if(modal.hidden)return;
+ drawer.addEventListener('keydown',e=>{
+   if(modal.hidden){
+     if(e.key==='Tab'){e.preventDefault();control(e.shiftKey?'up':'down');}
+     return;
+   }
    if(e.key==='Tab'){e.preventDefault();e.stopImmediatePropagation();modalMove(e.shiftKey?'left':'right');return;}
    if(!typing||e.ctrlKey||e.altKey||e.metaKey)return;
    if(e.key==='Backspace')erase();

@@ -2,8 +2,8 @@
 <html lang="en">
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'self'; script-src 'self'; img-src 'self' file:">
-<title>Living Room</title><link rel="stylesheet" href="style.css"><link rel="stylesheet" href="media.css"><script defer src="home.js"></script><script defer src="media.js"></script>
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; base-uri 'none'; form-action 'none'; style-src 'self'; script-src 'self'; img-src 'self' file:">
+<title>Living Room</title><link rel="stylesheet" href="style.css"><link rel="stylesheet" href="media.css"><script defer src="screen.js"></script><script defer src="media.js"></script>
 <script defer src="room.js"></script><link rel="stylesheet" href="room.css"></head>
 <body>
 <header><div class="wordmark"><i class="mark" aria-hidden="true"><b></b><b></b><b></b></i><span id="room-name">Living Room</span></div>
@@ -11,20 +11,20 @@
 <main>
 <section class="hero" aria-label="Video source"><img id="wallpaper" alt="" hidden><div class="hero-copy">
 <h1>Capture Card</h1>
-<button id="capture" class="primary" data-action="capture">Open capture card</button></div></section>
+<button id="capture" class="primary">Open capture card</button></div></section>
 <section><h2>Streaming apps</h2><div class="apps">
-<button class="app your-media" id="your-media" data-action="media"><i class="ym-mark"></i>Your Media</button>
-<button class="app youtube" data-action="youtube" aria-label="Open YouTube"><i class="yticon">▶</i>YouTube</button>
-<button class="app netflix" data-action="netflix" aria-label="Open Netflix">NETFLIX</button>
-<button class="app disney" data-action="disney" aria-label="Open Disney Plus"><span>Disney<span class="plus">+</span></span></button>
-<button class="app prime" data-action="prime" aria-label="Open Prime Video"><span>prime video<i></i></span></button>
-<button class="app apple" data-action="apple" aria-label="Open Apple TV">Apple TV</button>
-<button class="app plex" data-action="plex" aria-label="Open Plex">ple<span>x</span></button></div></section>
+<button class="app your-media" id="your-media"><i class="ym-mark"></i>Your Media</button>
+<button class="app youtube" id="service-youtube" aria-label="Open YouTube"><i class="yticon">▶</i>YouTube</button>
+<button class="app netflix" id="service-netflix" aria-label="Open Netflix">NETFLIX</button>
+<button class="app disney" id="service-disney" aria-label="Open Disney Plus"><span>Disney<span class="plus">+</span></span></button>
+<button class="app prime" id="service-prime" aria-label="Open Prime Video"><span>prime video<i></i></span></button>
+<button class="app apple" id="service-apple" aria-label="Open Apple TV">Apple TV</button>
+<button class="app plex" id="service-plex" aria-label="Open Plex">ple<span>x</span></button></div></section>
 <section><h2>Watch next</h2><div class="rail" id="recent"></div></section>
 <section class="library"><h2>Your library</h2><div class="rail">
-<button class="shelf" data-action="yt-history"><small>YouTube</small>Watch history</button>
-<button class="shelf" data-action="yt-feed"><small>YouTube</small>Subscriptions</button>
-<button class="shelf" data-action="nf-list"><small>Netflix</small>My List</button></div></section>
+<button class="shelf" id="service-yt-history"><small>YouTube</small>Watch history</button>
+<button class="shelf" id="service-yt-feed"><small>YouTube</small>Subscriptions</button>
+<button class="shelf" id="service-nf-list"><small>Netflix</small>My List</button></div></section>
 </main>
 <footer><span id="help">Arrows to move <b>·</b> Enter to select <b>·</b> Alt+H for Home</span><span class="notice" role="status" id="notice"></span></footer>
 <div id="media" role="region" aria-label="Your Media" hidden></div>

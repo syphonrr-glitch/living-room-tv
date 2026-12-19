@@ -61,6 +61,17 @@ class MarkerTests(unittest.TestCase):
             self.assertEqual(sum(len(s["episodes"]) for s in shows),3)
 
 
+class ActionTests(unittest.TestCase):
+    def test_host_actions(self):
+        from commands import valid_action
+        for action in ("room:pick:12","room:name:My TV","ym:play:sp-2-7",
+                       "ym:restart:local1234567890aaaa-12-123","media","recent-0"):
+            self.assertTrue(valid_action(action),action)
+        for action in ("https://invalid.example","room:pick:../1","room:name:bad\ninput",
+                       "ym:play:../file","recent-6","shell","room:index:arbitrary",None):
+            self.assertFalse(valid_action(action),action)
+
+
 class RemoteTests(unittest.TestCase):
     def test_cec(self):
         self.assertEqual(cec_event("TRAFFIC key pressed: up (1)"),"up")

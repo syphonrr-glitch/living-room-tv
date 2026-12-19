@@ -1,4 +1,5 @@
 import argparse
+import hashlib
 import os
 from pathlib import Path
 import shutil
@@ -40,7 +41,35 @@ $link.Save()
              "Categories=AudioVideo;Player;\nIcon=video-display\nTerminal=false\nExec="+command+"\n",encoding="utf-8")
 
 
+def verified_files(src):
+    """Check the exact runtime file list before installing anything."""
+    files=[]
+    try:
+        for line in (src/"installer/source.sha256").read_text(encoding="ascii").splitlines():
+            checksum,name=line.split("  ",1)
+            path=src/name
+            if (path.is_symlink() or src.resolve() not in path.resolve().parents or
+                not (name in {"requirements.txt","LICENSE"} or
+                     (name.startswith("app/") and path.parent==src/"app"))):
+                raise ValueError("Invalid entry")
+            # Text checkouts can use CRLF on Windows.
+            data=path.read_bytes().replace(b"\r\n",b"\n")
+            if hashlib.sha256(data).hexdigest()!=checksum:
+                raise ValueError(name)
+            files.append(name)
+        if not {"app/index.html","app/portable.py","app/screen.js","requirements.txt","LICENSE"}.issubset(files):
+            raise ValueError("Incomplete file list")
+    except (OSError,ValueError) as exc:
+        raise SystemExit("A required source file is missing, changed or blocked. "
+                         "Stop and check your download and security history. "+str(exc)) from exc
+    return files
+
+
 def install(src,args):
+    files=verified_files(src)
+    if args.check:
+        print(f"Verified {len(files)} source files. No changes made.")
+        return
     if sys.platform.startswith("linux") and (os.environ.get("QT_QPA_PLATFORM")=="xcb" or not os.environ.get("WAYLAND_DISPLAY")):
         import ctypes
         try:ctypes.CDLL("libxcb-cursor.so.0")
@@ -58,9 +87,13 @@ def install(src,args):
     py=env/("Scripts/python.exe" if WINDOWS else "bin/python")
     run(py,"-I","-m","pip","install","--disable-pip-version-check","--only-binary=:all:",
         "--no-input","-r",src/"requirements.txt")
-    run(py,"-c","import sys;sys.path.insert(0,'app');import portable,detector,PIL,requests,pygame",cwd=src)
-    shutil.copytree(src/"app",dest/"app",dirs_exist_ok=True,ignore=shutil.ignore_patterns("__pycache__","*.pyc"))
-    shutil.copy2(src/"LICENSE",dest)
+    (dest/"app").mkdir(exist_ok=True)
+    for name in files:
+        output=dest/name
+        if output.is_symlink() or dest not in output.resolve().parents:
+            raise SystemExit("Unexpected link in install directory")
+        shutil.copy2(src/name,output)
+    run(py,"-I","-c","import sys;sys.path.insert(0,'app');import portable,detector,PIL,requests,pygame",cwd=dest)
     exe=py.with_name("pythonw.exe") if WINDOWS else py
     if not args.no_shortcuts:
         shortcuts(dest,exe)
@@ -70,10 +103,12 @@ def install(src,args):
 
 def main():
     parser=argparse.ArgumentParser(description="Install Living Room for the current user.")
+    parser.add_argument("--check",action="store_true",help="Verify the app sources without installing")
     parser.add_argument("--prefix",type=Path,default=DEFAULT)
     parser.add_argument("--no-shortcuts",action="store_true")
     parser.add_argument("--extract",type=Path,metavar="DIRECTORY",help="Extract sources without installing")
     args=parser.parse_args()
+    if WINDOWS and sys.maxsize<2**32:raise SystemExit("Use 64-bit Python.")
     if not (3,10)<=sys.version_info[:2]<=(3,14):
         raise SystemExit("Use Python 3.10 to 3.14 (3.12 recommended).")
     if not WINDOWS and os.getuid()==0 and not args.extract:

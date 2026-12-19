@@ -2,6 +2,7 @@
 import json
 import config
 from room_dialog import Picker
+from commands import NAVIGATION,valid_action
 from remote import Remote,CECReader
 import os
 from pathlib import Path
@@ -85,6 +86,7 @@ class LivingRoom:
         manager.connect("script-message-received::livingRoom", self.message)
         self.web = WebKit2.WebView.new_with_user_content_manager(manager)
         self.web.connect("load-changed", self.loaded)
+        self.web.connect("key-press-event",self.page_key)
         self.web.connect("context-menu", lambda *_: True)
         self.web.set_zoom_level(1.)
         self.stack.add_named(self.web,"home")
@@ -152,7 +154,16 @@ class LivingRoom:
         self.notice_timer = GLib.timeout_add_seconds(8, clear)
 
     def message(self, _, result):
-        self.open_action(result.get_js_value().to_string())
+        if self.web.get_uri()!=(BASE/"index.html").as_uri():return
+        action=result.get_js_value().to_string()
+        if valid_action(action):self.open_action(action)
+
+    def page_key(self,_,event):
+        if event.state & (Gdk.ModifierType.MOD1_MASK|Gdk.ModifierType.CONTROL_MASK):return False
+        action=NAVIGATION.get(Gdk.keyval_name(event.keyval))
+        if not action or self.media.process or self.pipeline or self.stream:return False
+        self.js("control("+json.dumps(action)+")")
+        return True
 
     def remote_key(self,key):
         if self.monitor is None or self.keyboard_target:return False

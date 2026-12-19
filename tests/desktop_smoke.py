@@ -39,7 +39,9 @@ def js(script):
 wait(lambda:w.ready)
 wait(lambda:js("!!window.roomBridge"))
 assert js("document.querySelector('h1').textContent")=="Capture Card"
-js("get('custom').click(); document.querySelector('[data-accent=ice]').click()")
+js("control('up');control('select')")
+assert js("!get('drawer').hidden")
+js(" document.querySelector('[data-accent=ice]').click()")
 wait(lambda:config.ui()["accent"]=="ice")
 js("get('rename').click()")
 assert js("document.activeElement.textContent")=="q"
@@ -49,7 +51,7 @@ move("down","down","down","left","left","select")
 assert js("get('sheet-value').textContent.trim()")==""
 move("up","up","up","select")
 assert js("get('sheet-value').textContent")=="i"
-js("document.dispatchEvent(new KeyboardEvent('keydown',{key:':'}))")
+js("document.activeElement.dispatchEvent(new KeyboardEvent('keydown',{key:':'}))")
 move("down","down","down","right","select")
 wait(lambda:config.ui()["name"]=="i:")
 wait(lambda:js("get('room-modal').hidden"))

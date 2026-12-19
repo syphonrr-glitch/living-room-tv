@@ -16,6 +16,7 @@ from PySide6.QtWebChannel import QWebChannel
 from PySide6.QtMultimedia import QMediaDevices
 from portable_video import Video
 from remote import Remote, CECReader
+from commands import NAVIGATION,valid_action
 from media_index import build,scan
 from playback import SITES
 import config
@@ -92,6 +93,10 @@ class Window(QMainWindow):
         # partially constructed WebEngine objects and crash Qt on Linux.
         QShortcut(QKeySequence("Alt+H"),self,activated=lambda:self.control("home"))
         QShortcut(QKeySequence("F11"),self,activated=self.fullscreen)
+        for name,action in NAVIGATION.items():
+            key=Qt.Key_Enter if name=="KP_Enter" else getattr(Qt,"Key_"+name)
+            shortcut=QShortcut(QKeySequence(key),self,activated=lambda k=action:self.control(k))
+            shortcut.setAutoRepeat(action in ("up","down","left","right"))
         for qt_key,action in ((Qt.Key_MediaPlay,"play"),(Qt.Key_MediaPause,"play"),
                 (Qt.Key_MediaTogglePlayPause,"play"),(Qt.Key_MediaPrevious,"prev"),
                 (Qt.Key_MediaNext,"next"),(Qt.Key_MediaStop,"back"),(Qt.Key_Back,"back")):
@@ -120,6 +125,7 @@ class Window(QMainWindow):
         threading.Thread(target=work,daemon=True).start()
 
     def action(self,s):
+        if not valid_action(s):return
         if self.video.process or self.video.camera:return
         if s=="media" or s.startswith("ym:"):self.video.action(s)
         elif s=="capture":self.video.open_camera()

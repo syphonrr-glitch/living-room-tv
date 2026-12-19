@@ -1,0 +1,46 @@
+@echo off
+setlocal EnableExtensions DisableDelayedExpansion
+title Living Room TV - @VERSION@
+echo Living Room TV @VERSION@ - Windows 11
+echo This will verify the release sources and build LivingRoom-Setup.exe.
+echo You can inspect the sources before you run the installer.
+set "source=https://github.com/syphonrr-glitch/living-room-tv/releases/download/@VERSION@/LivingRoom-Windows.zip"
+set "expected=@SHA256@"
+set "out=%LOCALAPPDATA%\LivingRoomBuilds\@VERSION@-%RANDOM%-%RANDOM%"
+set "sys=%SystemRoot%\System32"
+if exist "%out%" goto failed
+mkdir "%out%" || goto failed
+set "zip=%out%\LivingRoom-Windows.zip"
+if exist "%~dp0LivingRoom-Windows.zip" (
+    set "zip=%~dp0LivingRoom-Windows.zip"
+    echo Checking the ZIP next to this BAT.
+) else (
+    echo Downloading %source%
+    "%sys%\curl.exe" --proto "=https" --proto-redir "=https" --fail --location --show-error --output "%zip%" "%source%" || goto failed
+)
+"%sys%\certutil.exe" -hashfile "%zip%" SHA256 > "%out%\checksum.txt" || goto failed
+"%sys%\findstr.exe" /x /i /c:"%expected%" "%out%\checksum.txt" >nul || goto mismatch
+echo Source checksum verified.
+"%sys%\tar.exe" -xf "%zip%" -C "%out%" || goto failed
+if not exist "%out%\LivingRoom\Build-Windows.bat" goto failed
+call "%out%\LivingRoom\Build-Windows.bat" --build-only
+if errorlevel 1 goto failed
+set "setup=%out%\LivingRoom\dist\LivingRoom-Setup.exe"
+if not exist "%setup%" goto failed
+echo Installer built in "%setup%"
+if /i "%~1"=="--build-only" exit /b 0
+echo Local builds are unsigned. Stop if your security software reports a threat.
+"%sys%\choice.exe" /c YN /m "Start the installer now"
+if errorlevel 2 goto finished
+if not errorlevel 1 goto finished
+"%setup%" --quiet
+if errorlevel 1 goto failed
+:finished
+pause
+exit /b 0
+:mismatch
+echo Checksum mismatch. No files were extracted. Obtain the matching ZIP from Releases.
+:failed
+echo Setup stopped. Do not restore blocked files or disable security tools.
+if "%~1"=="" pause
+exit /b 1
