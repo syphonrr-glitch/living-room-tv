@@ -1,0 +1,15 @@
+[Unit]
+Description=Your Media speaker selection
+PartOf=living-room-tv.service
+After=pipewire-pulse.service living-room-tv.service
+
+[Service]
+Type=simple
+UnsetEnvironment=PIPEWIRE_REMOTE PULSE_RUNTIME_PATH PULSE_SERVER PULSE_SINK
+ExecStart=/usr/bin/python3 %h/.local/share/living-room-tv/media_audio.py
+Restart=on-failure
+RestartSec=3
+TimeoutStopSec=5
+
+[Install]
+WantedBy=living-room-tv.service

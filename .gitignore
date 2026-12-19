@@ -1,0 +1,15 @@
+__pycache__/
+*.py[cod]
+*.tmp
+*.log
+*.npz
+*.db*
+*.sqlite*
+.env*
+.venv/
+venv/
+room.json
+watch.json
+wallpaper.jpg
+your-media/
+build/

@@ -1,0 +1,16 @@
+[Unit]
+Description=Living Room TV on HDMI
+PartOf=graphical-session.target
+After=graphical-session-pre.target
+
+[Service]
+Environment=GDK_BACKEND=x11
+# Chrome Remote Desktop publishes its audio settings to the shared user manager.
+UnsetEnvironment=PIPEWIRE_REMOTE PULSE_RUNTIME_PATH PULSE_SERVER PULSE_SINK
+ExecStart=/usr/bin/python3 %h/.local/share/living-room-tv/tv.py
+Restart=on-failure
+RestartSec=3
+TimeoutStopSec=8
+
+[Install]
+WantedBy=graphical-session.target

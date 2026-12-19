@@ -1,0 +1,74 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'self'; script-src 'self'; img-src 'self' file:">
+<title>Living Room</title><link rel="stylesheet" href="style.css"><link rel="stylesheet" href="media.css"><script defer src="home.js"></script><script defer src="media.js"></script>
+<script defer src="room.js"></script><link rel="stylesheet" href="room.css"></head>
+<body>
+<header><div class="wordmark"><i class="mark" aria-hidden="true"><b></b><b></b><b></b></i><span id="room-name">Living Room</span></div>
+<div class="right"><button class="custom" id="custom">⚙ &nbsp; Customise</button><span id="pad">Keyboard</span><span class="divider"></span><time></time></div></header>
+<main>
+<section class="hero" aria-label="Video source"><img id="wallpaper" alt="" hidden><div class="hero-copy">
+<h1>Capture Card</h1>
+<button id="capture" class="primary" data-action="capture">Open capture card</button></div></section>
+<section><h2>Streaming apps</h2><div class="apps">
+<button class="app your-media" id="your-media" data-action="media"><i class="ym-mark"></i>Your Media</button>
+<button class="app youtube" data-action="youtube" aria-label="Open YouTube"><i class="yticon">▶</i>YouTube</button>
+<button class="app netflix" data-action="netflix" aria-label="Open Netflix">NETFLIX</button>
+<button class="app disney" data-action="disney" aria-label="Open Disney Plus"><span>Disney<span class="plus">+</span></span></button>
+<button class="app prime" data-action="prime" aria-label="Open Prime Video"><span>prime video<i></i></span></button>
+<button class="app apple" data-action="apple" aria-label="Open Apple TV">Apple TV</button>
+<button class="app plex" data-action="plex" aria-label="Open Plex">ple<span>x</span></button></div></section>
+<section><h2>Watch next</h2><div class="rail" id="recent"></div></section>
+<section class="library"><h2>Your library</h2><div class="rail">
+<button class="shelf" data-action="yt-history"><small>YouTube</small>Watch history</button>
+<button class="shelf" data-action="yt-feed"><small>YouTube</small>Subscriptions</button>
+<button class="shelf" data-action="nf-list"><small>Netflix</small>My List</button></div></section>
+</main>
+<footer><span id="help">Arrows to move <b>·</b> Enter to select <b>·</b> Alt+H for Home</span><span class="notice" role="status" id="notice"></span></footer>
+<div id="media" role="region" aria-label="Your Media" hidden></div>
+<div id="drawer" hidden>
+  <aside role="dialog" aria-label="Room customiser">
+    <div class="room-head"><h2>Customise room</h2><button id="close-room">Done</button></div>
+    <button id="rename" data-room="rename">Room name <span id="name-value"></span></button>
+    <h3>Background</h3>
+    <div id="scenes">
+      <button class="grove" data-theme="grove">Grove</button>
+      <button class="ocean" data-theme="ocean">Ocean</button>
+      <button class="dusk" data-theme="dusk">Dusk</button>
+      <button class="slate" data-theme="slate">Slate</button>
+    </div>
+    <button data-room="image">Choose a photo <span>JPG, PNG or WebP</span></button>
+    <h3>Accent colour</h3>
+    <div id="colours">
+      <button data-accent="lime">Lime</button><button data-accent="ice">Ice</button>
+      <button data-accent="coral">Coral</button><button data-accent="gold">Gold</button>
+    </div>
+    <h3>Layout</h3>
+    <button data-toggle="compact">Compact banner <span></span></button>
+    <button data-toggle="shelf">Watch next <span></span></button>
+    <button data-toggle="clock">Clock <span></span></button>
+    <h3>Remotes</h3>
+    <button data-room="remote">Phone remote <span id="remote-toggle">Start</span></button>
+    <div id="pair" hidden></div>
+    <p>Use a trusted private network. Open the address on your phone and enter the code within three minutes. Stop the remote here to disconnect.</p>
+    <button data-room="cec">HDMI-CEC <span id="cec-status">Off</span></button>
+    <button data-room="diagnose">Troubleshoot <span>View status</span></button>
+    <div id="diagnostics" hidden></div>
+    <h3>Devices and media</h3>
+    <button data-room="card">Capture device <span id="card-value"></span></button>
+    <button data-room="library">Media folder <span id="folder"></span></button>
+    <button data-room="index">Scan for intros and credits <span id="scan-value">Start</span></button>
+    <p>Scanning uses local audio and video. For supported series, episode details and artwork come from TVmaze.</p>
+    <div id="room-note" role="status"></div>
+  </aside>
+  <div id="room-modal" hidden>
+    <div id="sheet" role="dialog" aria-modal="true" aria-labelledby="sheet-title">
+      <div class="room-head"><h2 id="sheet-title"></h2><button id="dismiss">Cancel</button></div>
+      <div id="sheet-value"></div><div id="choice-list"></div>
+      <div id="sheet-hint" role="status"></div>
+    </div>
+  </div>
+</div>
+</body></html>

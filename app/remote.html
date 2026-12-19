@@ -1,0 +1,31 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>Living Room remote</title>
+<style>
+*{box-sizing:border-box}body{background:radial-gradient(circle at 0 0,#264338,#0e1615 55%);color:#eef5ed;min-height:100svh;font:16px system-ui;margin:0}main{margin:auto;max-width:440px;padding:1.4rem}h1{font-size:1.65rem;letter-spacing:-.06em}button,input{border:0;border-radius:18px;padding:.85rem;background:#273530;color:inherit;font:600 1rem system-ui;width:100%;min-height:52px;touch-action:manipulation}button:active{background:#6f8365;transform:scale(.96)}.primary{background:#dff49e;color:#151d15}form{display:grid;gap:1rem;margin-top:20vh}input{font-size:1.6rem;letter-spacing:.18em;text-align:center}p,summary{color:#c1d2c5;line-height:1.5}.row{display:flex;gap:.6rem;margin-bottom:.7rem}.dial{margin:1.4rem auto;display:grid;grid-template-columns:repeat(3,1fr);gap:.48rem;max-width:300px;background:#182422;border-radius:50%;aspect-ratio:1;padding:.85rem}.dial button{font-size:1.45rem;border-radius:50%}details{margin-top:1.45rem}pre{white-space:pre-wrap;font:inherit;line-height:1.6}[hidden]{display:none!important}
+</style></head><body><main><h1>Living Room</h1>
+<form><label for="pin">Enter the code shown on your TV</label><input id="pin" inputmode="numeric" pattern="[0-9]{8}" maxlength="8" required autocomplete="off"><button class="primary">Pair phone</button></form>
+<div id="pad" hidden>
+<div class="row"><button data-k="back">↩ Back</button><button data-k="home">⌂ Home</button></div>
+<div class="dial"><i></i><button aria-label="Up" data-k="up">▲</button><i></i><button aria-label="Left" data-k="left">◀</button><button class="primary" data-k="select">OK</button><button aria-label="Right" data-k="right">▶</button><i></i><button aria-label="Down" data-k="down">▼</button></div>
+<div class="row"><button data-k="prev">Previous</button><button class="primary" data-k="play">▶ Ⅱ</button><button data-k="next">Next</button></div>
+<div class="row"><button data-k="quieter">Vol −</button><button data-k="subs">CC</button><button data-k="louder">Vol +</button></div>
+<details><summary>Diagnostics</summary><pre></pre><button data-k="status">Refresh status</button></details></div>
+<p role="status"></p></main>
+<script>
+const $=s=>document.querySelector(s);
+let token=sessionStorage.getItem('remote');
+function render(){$('form').hidden=!!token;$('#pad').hidden=!token;}
+async function send(data){
+ try{
+  const r=await fetch('/key',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(data)});
+  if(!r.ok){token=null;sessionStorage.removeItem('remote');render();throw Error('Pairing failed. Check the code or restart the remote on your TV.');}
+  const result=await r.json();
+  if(result.token){token=result.token;sessionStorage.setItem('remote',token);$('#pin').value='';render();}
+  if(data.key==='status')$('pre').textContent=Object.entries(result).map(([key,v])=>key+'   '+v).join('\n');
+  $('p').textContent='';
+ }catch(err){$('p').textContent=err.message;}
+}
+$('form').onsubmit=e=>{e.preventDefault();send({pin:$('#pin').value});};
+$('#pad').onclick=e=>{const key=e.target.dataset.k;if(key)send({key,token});};
+$('details').ontoggle=()=>{if($('details').open)send({key:'status',token})};
+render();
+</script></body></html>
