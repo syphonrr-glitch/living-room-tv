@@ -1,4 +1,3 @@
-"""Living Room per-user setup. Also the entry point in each installer."""
 import argparse
 import os
 from pathlib import Path
